@@ -1,0 +1,11 @@
+aiogram
+fastapi
+uvicorn
+sqlalchemy
+aiosqlite
+asyncpg
+aiohttp
+python-dotenv
+pytz
+jinja2
+python-multipart

@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Admin Dashboard - NUMORA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark-bg: #0f172a;
+            --card-bg: #1e293b;
+            --border: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-tertiary: #94a3b8;
+        }
+
+        html {
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #1a1f3a 100%);
+            color: var(--text-primary);
+        }
+
+        body {
+            background: transparent;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-radius: 0.875rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            background: rgba(30, 41, 59, 0.9);
+            border-color: rgba(148, 163, 184, 0.2);
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.1);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(129, 140, 248, 0.05) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(129, 140, 248, 0.1) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.15);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-tertiary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        input, textarea, select {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 0.625rem;
+            color: var(--text-primary);
+            padding: 0.625rem 1rem;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(15, 23, 42, 0.95);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        input::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .btn {
+            padding: 0.625rem 1rem;
+            border-radius: 0.625rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(148, 163, 184, 0.1);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .risk-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(45px, 1fr));
+            gap: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .risk-grid {
+                grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+            }
+            
+            .section-title {
+                font-size: 1.25rem;
+            }
+            
+            .stat-card {
+                padding: 1rem;
+            }
+            
+            .stat-value {
+                font-size: 1.5rem;
+            }
+            
+            .modal-content {
+                max-width: 100%;
+            }
+            
+            .risk-cell {
+                font-size: 0.6rem;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .risk-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+            
+            .stat-card {
+                padding: 0.75rem;
+            }
+            
+            .stat-value {
+                font-size: 1.25rem;
+            }
+            
+            .stat-label {
+                font-size: 0.75rem;
+            }
+            
+            .section-title {
+                font-size: 1.1rem;
+            }
+            
+            body {
+                padding: 0.5rem;
+            }
+        }
+
+        .risk-cell {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.5rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            background: rgba(148, 163, 184, 0.05);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .risk-cell:hover {
+            transform: scale(1.05);
+            background: rgba(148, 163, 184, 0.1);
+        }
+
+        .risk-cell.has-risk {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(239, 68, 68, 0.1) 100%);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .risk-cell.has-risk:hover {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(239, 68, 68, 0.2) 100%);
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.2);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-primary {
+            background: rgba(99, 102, 241, 0.2);
+            color: #c7d2fe;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: #a7f3d0;
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fde68a;
+        }
+
+        .table-row {
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .table-row:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .header-gradient {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(129, 140, 248, 0.05) 100%);
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-tertiary);
+            cursor: pointer;
+            font-size: 1.5rem;
+            width: 2rem;
+            height: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.375rem;
+            transition: all 0.2s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+        }
+
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 1.5rem;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-light) 100%);
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .section-title {
+                font-size: 1rem;
+            }
+
+            .grid {
+                gap: 1rem !important;
+            }
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, rgba(148, 163, 184, 0.1) 0%, rgba(148, 163, 184, 0.2) 50%, rgba(148, 163, 184, 0.1) 100%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .bet-item {
+            background: rgba(99, 102, 241, 0.05);
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            transition: all 0.2s ease;
+        }
+
+        .bet-item:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .success-message {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #a7f3d0;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6 lg:p-8" data-auth="{{ auth }}" data-session-id="{{ current_session.id if current_session else '' }}">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-800 gradient-text mb-2">NUMORA Admin</h1>
+                <p class="text-sm text-gray-400">Real-time dashboard control</p>
+            </div>
+            <a href="/admin" class="btn btn-secondary px-6 py-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                Logout
+            </a>
+        </header>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="stat-card">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12a3 3 0 100-6 3 3 0 000 6z"/><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 18a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <p class="stat-label">Total Users</p>
+                </div>
+                <p class="stat-value">{{ stats.total_users }}</p>
+                <p class="text-xs text-gray-500 mt-2">Active members</p>
+            </div>
+            <div class="stat-card">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 1.414L.172 13.243l1.415 1.414L12 4.243l10.413 10.414 1.415-1.414z"/><path d="M3 13v7a2 2 0 002 2h14a2 2 0 002-2v-7h-2v7H5v-7z"/>
+                    </svg>
+                    <p class="stat-label">Total Bets Volume</p>
+                </div>
+                <p class="stat-value">${{ "%.0f"|format(stats.total_bets_vol) }}</p>
+                <p class="text-xs text-gray-500 mt-2">All time</p>
+            </div>
+            <div class="stat-card">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v3.586L7.707 9.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 10.586V7z"/>
+                    </svg>
+                    <p class="stat-label">Pending Withdrawals</p>
+                </div>
+                <p class="stat-value">{{ stats.pending_withdrawals }}</p>
+                <p class="text-xs text-gray-500 mt-2">Awaiting action</p>
+            </div>
+            <div class="stat-card">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path fill-rule="evenodd" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    <p class="stat-label">Current Session</p>
+                </div>
+                <p class="stat-value">#{{ current_session.session_number if current_session else 'N/A' }}</p>
+                <span class="badge badge-primary mt-2">{{ current_session.status if current_session else 'N/A' }}</span>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Manual Draw Control -->
+            {% if current_session %}
+            <div class="glass-card p-6 lg:col-span-1">
+                <h2 class="section-title">Manual Draw</h2>
+                <p class="text-sm text-gray-500 mb-4">Session #{{ current_session.session_number }} • <span class="badge badge-warning">{{ current_session.status }}</span></p>
+                
+                {% if current_session.winning_number %}
+                <div class="success-message mb-4">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
+                        </svg>
+                        <p class="font-600">Winning number already set!</p>
+                    </div>
+                    <p class="text-sm mt-1">Number: <span class="text-yellow-400 font-700">{{ current_session.winning_number }}</span></p>
+                    <p class="text-xs mt-1 text-gray-400">Will be revealed at scheduled draw time</p>
+                </div>
+                {% endif %}
+                
+                <div class="form-group">
+                    <label class="form-label">Winning Number (1-100)</label>
+                    <input type="number" id="manual-number" placeholder="Enter number..." min="1" max="100" class="w-full" value="{{ current_session.winning_number if current_session.winning_number else '' }}">
+                </div>
+                
+                <button id="set-winner-btn" class="btn btn-primary w-full">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    {{ 'Update Winner' if current_session.winning_number else 'Set Winner' }}
+                </button>
+            </div>
+            {% endif %}
+
+            <!-- Exposure Risk Panel -->
+            <div class="glass-card p-6 lg:col-span-2">
+                <h2 class="section-title">Exposure Risk</h2>
+                <p class="text-sm text-gray-500 mb-4">Numbers with active bets highlighted</p>
+                
+                <div class="risk-grid max-h-64 overflow-y-auto pr-2">
+                    {% for num in range(1, 101) %}
+                        <div class="risk-cell {% if risk_data.get(num) %}has-risk{% endif %}" title="Number {{ num }}{% if risk_data.get(num) %} - ${{ "%.0f"|format(risk_data[num]) }}{% endif %}">
+                            <span>{{ num }}</span>
+                            {% if risk_data.get(num) %}
+                                <svg class="w-2.5 h-2.5 mt-0.5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 1.414L.172 13.243l1.415 1.414L12 4.243l10.413 10.414 1.415-1.414z"/><path d="M3 13v7a2 2 0 002 2h14a2 2 0 002-2v-7h-2v7H5v-7z"/>
+                                </svg>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- User Management -->
+        <div class="glass-card p-6">
+            <h2 class="section-title mb-6">User Management</h2>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="header-gradient text-left">
+                            <th class="py-3 px-4 font-600">User ID</th>
+                            <th class="py-3 px-4 font-600">Name</th>
+                            <th class="py-3 px-4 font-600">Username</th>
+                            <th class="py-3 px-4 font-600 text-right">Balance</th>
+                            <th class="py-3 px-4 font-600 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table">
+                        {% for user in users %}
+                        <tr class="table-row">
+                            <td class="py-3 px-4 text-gray-500">#{{ user.id }}</td>
+                            <td class="py-3 px-4 font-500">{{ user.full_name }}</td>
+                            <td class="py-3 px-4 text-gray-400">@{{ user.username or 'N/A' }}</td>
+                            <td class="py-3 px-4 text-right font-600">${{ "%.2f"|format(user.balance) }}</td>
+                            <td class="py-3 px-4 text-right">
+                                <button onclick="openUserModal({{ user.id }}, &quot;{{ user.full_name }}&quot;, {{ user.balance }})" class="btn btn-secondary px-3 py-1 mr-2">Manage</button>
+                                <button onclick="confirmDelete({{ user.id }})" class="btn btn-danger px-3 py-1">Delete</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Detail Modal -->
+    <div id="user-modal" class="modal-overlay">
+        <div class="modal-content glass-card p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="modal-user-name" class="text-2xl font-700 gradient-text">User Details</h2>
+                <button onclick="closeModal()" class="close-btn">×</button>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">User ID</label>
+                <input type="text" id="modal-user-id" readonly>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Balance</label>
+                <div class="flex gap-2">
+                    <input type="number" id="modal-user-balance" step="0.01" placeholder="0.00" class="flex-1">
+                    <button onclick="updateUserBalance()" class="btn btn-success px-4">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        Update
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="section-title">Bet History</h3>
+                <div id="modal-user-bets" class="max-h-64 overflow-y-auto">
+                    <div class="skeleton h-12 rounded-lg mb-2"></div>
+                    <div class="skeleton h-12 rounded-lg mb-2"></div>
+                    <div class="skeleton h-12 rounded-lg"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const authKey = document.body.dataset.auth;
+        const currentSessionId = document.body.dataset.sessionId;
+        let selectedUserId = null;
+
+        // Set Winner functionality
+        const setWinnerBtn = document.getElementById('set-winner-btn');
+        if (setWinnerBtn && currentSessionId) {
+            setWinnerBtn.onclick = async () => {
+                const winningNumber = document.getElementById('manual-number').value;
+                if (!winningNumber || winningNumber < 1 || winningNumber > 100) {
+                    showError('Please enter a number between 1 and 100');
+                    return;
+                }
+                
+                if (!confirm('🎯 Confirm setting winning number to ' + winningNumber + '?')) return;
+                
+                setWinnerBtn.disabled = true;
+                const originalText = setWinnerBtn.innerHTML;
+                setWinnerBtn.innerHTML = '<svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Processing...';
+                
+                const formData = new FormData();
+                formData.append('session_id', currentSessionId);
+                formData.append('winning_number', winningNumber);
+                formData.append('auth', authKey);
+                
+                try {
+                    const response = await fetch('/api/admin/draw', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    if (response.ok) {
+                        showSuccess('✓ Winning number stored! It will be revealed at the scheduled draw time');
+                        setTimeout(() => window.location.reload(), 1500);
+                    } else {
+                        showError('✗ Error processing draw');
+                    }
+                } catch (e) {
+                    showError('✗ Network error');
+                } finally {
+                    setWinnerBtn.disabled = false;
+                    setWinnerBtn.innerHTML = originalText;
+                }
+            };
+        }
+
+        // User Modal functions
+        async function openUserModal(userId, userName, currentBalance) {
+            selectedUserId = userId;
+            document.getElementById('modal-user-name').textContent = userName;
+            document.getElementById('modal-user-id').value = userId;
+            document.getElementById('modal-user-balance').value = currentBalance;
+            
+            // Load user bets
+            const betsDiv = document.getElementById('modal-user-bets');
+            betsDiv.innerHTML = '<div class="skeleton h-12 rounded-lg mb-2"></div><div class="skeleton h-12 rounded-lg mb-2"></div>';
+            
+            try {
+                const response = await fetch(`/api/admin/user/${userId}/bets?auth=${encodeURIComponent(authKey)}`);
+                const bets = await response.json();
+                
+                if (bets.length === 0) {
+                    betsDiv.innerHTML = '<p class="text-gray-500 text-center py-8">No bets found</p>';
+                } else {
+                    betsDiv.innerHTML = bets.map(bet => `
+                        <div class="bet-item">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-400">Session #${bet.session_number}</span>
+                                <span class="badge ${bet.status === 'WON' ? 'badge-success' : 'badge-danger'}">${bet.status}</span>
+                            </div>
+                            <p class="text-sm">Numbers: ${bet.numbers}</p>
+                            <p class="text-sm mt-1">Stake: <span class="text-yellow-400 font-600">$${bet.stake.toFixed(2)}</span></p>
+                            ${bet.payout > 0 ? `<p class="text-sm mt-1">Payout: <span class="text-green-400 font-600">$${bet.payout.toFixed(2)}</span></p>` : ''}
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                betsDiv.innerHTML = '<p class="text-red-400 text-center py-8">Failed to load bets</p>';
+            }
+            
+            document.getElementById('user-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('user-modal').classList.remove('active');
+        }
+
+        async function updateUserBalance() {
+            if (!selectedUserId) return;
+            
+            const newBalance = parseFloat(document.getElementById('modal-user-balance').value);
+            if (isNaN(newBalance)) {
+                showError('Please enter a valid balance');
+                return;
+            }
+            
+            if (!confirm('Confirm updating balance to $' + newBalance.toFixed(2) + '?')) return;
+            
+            const formData = new FormData();
+            formData.append('balance', newBalance);
+            formData.append('auth', authKey);
+            
+            try {
+                const response = await fetch(`/api/admin/user/${selectedUserId}/balance`, {
+                    method: 'POST',
+                    body: formData
+                });
+                if (response.ok) {
+                    showSuccess('✓ Balance updated successfully!');
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    showError('✗ Error updating balance');
+                }
+            } catch (e) {
+                showError('✗ Network error');
+            }
+        }
+
+        async function confirmDelete(userId) {
+            if (!confirm('⚠ Are you sure you want to delete this user? This action is irreversible!')) return;
+            
+            const formData = new FormData();
+            formData.append('auth', authKey);
+            
+            try {
+                const response = await fetch(`/api/admin/user/${userId}/delete`, {
+                    method: 'POST',
+                    body: formData
+                });
+                if (response.ok) {
+                    showSuccess('✓ User deleted successfully!');
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    showError('✗ Error deleting user');
+                }
+            } catch (e) {
+                showError('✗ Network error');
+            }
+        }
+
+        function showError(message) {
+            const alert = document.createElement('div');
+            alert.className = 'fixed top-4 right-4 bg-red-500/20 border border-red-500/50 text-red-200 px-4 py-3 rounded-lg shadow-lg max-w-sm animate-pulse';
+            alert.textContent = message;
+            document.body.appendChild(alert);
+            setTimeout(() => alert.remove(), 3000);
+        }
+
+        function showSuccess(message) {
+            const alert = document.createElement('div');
+            alert.className = 'fixed top-4 right-4 bg-green-500/20 border border-green-500/50 text-green-200 px-4 py-3 rounded-lg shadow-lg max-w-sm animate-pulse';
+            alert.textContent = message;
+            document.body.appendChild(alert);
+            setTimeout(() => alert.remove(), 3000);
+        }
+
+        // Close modal on outside click
+        document.getElementById('user-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'user-modal') {
+                closeModal();
+            }
+        });
+
+        // Keyboard shortcut to close modal
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NUMORA - Betting Bot</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- External CSS -->
+    <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body class="p-4" style="padding-bottom: 140px;">
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-4">
+        <div class="flex items-center space-x-2">
+            <div id="user-avatar" class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center overflow-hidden"></div>
+            <div>
+                <p class="text-xs text-gray-400">Welcome,</p>
+                <p class="font-bold text-sm" id="user-name">Loading...</p>
+            </div>
+        </div>
+        <!-- Balance with typewriter font -->
+        <div class="text-right glass-card px-3 py-2">
+            <div class="flex items-center justify-end space-x-2">
+                <!-- Wallet SVG -->
+                <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                </svg>
+                <p class="balance-text text-green-400 font-bold" id="user-balance">$0.00</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Info Bar (Time + Players Online) -->
+    <div class="flex justify-between items-center mb-4 glass-card p-2">
+        <div class="flex items-center gap-2">
+            <!-- Clock SVG -->
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p id="live-time" class="text-xs text-gray-300">00:00:00</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- User SVG (Players Online) -->
+            <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+            </svg>
+            <p id="players-online" class="text-xs text-gray-300">0</p>
+        </div>
+    </div>
+
+    <!-- Active Session Card -->
+    <div class="glass-card p-4 mb-4 relative overflow-hidden">
+        <div class="flex justify-between items-start mb-3">
+            <div>
+                <p class="text-xs text-blue-400 font-semibold uppercase tracking-wider">Session #<span id="session-id">----</span></p>
+                <div class="flex items-center space-x-2 mt-1">
+                    <span id="status-icon" class="glow-green">
+                        <svg class="w-5 h-5 text-green-400" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    </span>
+                    <h2 class="text-lg font-bold" id="session-status-text">OPEN FOR BETTING</h2>
+                </div>
+            </div>
+            <div class="bg-blue-600/20 text-blue-400 text-[10px] px-2 py-1 rounded border border-blue-500/30">
+                PROVABLY FAIR
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4 mb-3">
+            <div>
+                <p class="text-[10px] text-gray-400 uppercase">Closes In</p>
+                <p class="text-lg font-mono font-bold" id="bet-close-timer">00:00:00</p>
+            </div>
+            <div>
+                <p class="text-[10px] text-gray-400 uppercase">Result In</p>
+                <p class="text-lg font-mono font-bold" id="draw-timer">00:00:00</p>
+            </div>
+        </div>
+
+        <div class="text-[10px] text-gray-500 flex items-center justify-between">
+            <span>Seed Hash: <span id="seed-hash" class="font-mono">a9d7e8...</span></span>
+                <button id="copy-seed-btn" class="text-blue-400">Copy</button>
+        </div>
+    </div>
+
+    <!-- Last 5 Results -->
+    <div class="glass-card p-3 mb-4">
+        <p class="text-xs text-gray-400 uppercase mb-2">Last 5 Results</p>
+        <div class="flex gap-2 overflow-x-auto pb-2">
+            {% if last_5_sessions %}
+                {% for session in last_5_sessions %}
+                    <div class="bg-white/5 border border-white/10 rounded-lg p-2 flex flex-col items-center min-w-[50px]">
+                        <span class="text-yellow-400 text-xl font-bold">{{ session.winning_number }}</span>
+                        <span class="text-[10px] text-gray-500">#{{ session.session_number }}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-xs text-gray-500">No results yet</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Number Selection -->
+    <div class="mb-4">
+        <div class="flex justify-between items-end mb-2">
+            <h3 class="font-bold text-base">Choose Your Lucky Numbers</h3>
+            <button id="minimize-btn" class="hover:text-white flex items-center gap-1" aria-label="Toggle numbers view">
+                <svg id="minimize-icon" class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9M12 9v6M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </button>
+            <p class="text-xs text-gray-400">Pick up to 10</p>
+        </div>
+        <div class="number-grid" id="number-grid">
+            <!-- Numbers will be generated by JS -->
+        </div>
+    </div>
+
+    <!-- Stake Section (Smaller container) -->
+    <div id="stake-section" class="hidden mb-20">
+        <div class="glass-card p-3">
+            <div class="flex justify-between items-center mb-2">
+                <div>
+                    <p class="text-sm font-bold">Selected: <span id="selected-count" class="text-blue-400">0</span></p>
+                    <p class="text-xs text-gray-400">Multiplier: <span id="current-multiplier" class="text-yellow-400 font-bold">100x</span></p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs text-gray-400">Potential Win</p>
+                    <p class="text-lg font-bold text-yellow-400" id="potential-win">$0.00</p>
+                </div>
+            </div>
+            <div class="flex space-x-2 mb-2">
+                <button class="flex-1 py-1.5 glass-card text-xs" onclick="setStake(2)">$2</button>
+                <button class="flex-1 py-1.5 glass-card text-xs" onclick="setStake(5)">$5</button>
+                <button class="flex-1 py-1.5 glass-card text-xs" onclick="setStake(10)">$10</button>
+                <button class="flex-1 py-1.5 glass-card text-xs" onclick="setStake(20)">$20</button>
+            </div>
+            <div class="relative mb-3">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+                <input type="number" id="stake-input" class="w-full bg-white/5 border border-white/10 rounded-lg py-2 pl-7 pr-3 text-base font-bold focus:outline-none focus:border-blue-500" placeholder="Enter stake" oninput="updatePotentialWin()">
+            </div>
+            <!-- Enhanced Place Bet Button -->
+            <button id="place-bet-btn" class="w-full py-3 rounded-xl btn-gold text-sm uppercase tracking-widest shadow-lg shadow-yellow/20 flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                Place Bet
+            </button>
+        </div>
+    </div>
+
+    <!-- History Section -->
+    <div id="history-section" class="hidden mb-20">
+        <h3 class="font-bold mb-3">My Bet History</h3>
+        <div id="history-list" class="space-y-2">
+            <!-- History items will be injected here -->
+        </div>
+    </div>
+
+    <!-- Wallet Section -->
+    <div id="wallet-section" class="hidden mb-20">
+        <h3 class="font-bold mb-3">Wallet</h3>
+        <div class="glass-card p-6 text-center">
+            <p class="text-gray-400 text-sm mb-2">Wallet features coming soon!</p>
+            <p class="text-xs text-gray-500">Deposits and withdrawals will be enabled in a future update.</p>
+        </div>
+    </div>
+
+    <!-- Profile Section -->
+    <div id="profile-section" class="hidden mb-20">
+        <h3 class="font-bold mb-3">Profile</h3>
+        <div class="glass-card p-5">
+            <div class="flex items-center space-x-4 mb-4">
+                <div id="profile-avatar" class="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center overflow-hidden"></div>
+                <div>
+                    <p class="font-bold" id="profile-name">Loading...</p>
+                    <p class="text-sm text-gray-400" id="profile-username">@username</p>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <div class="flex justify-between">
+                    <p class="text-sm text-gray-400">Balance</p>
+                    <p class="text-sm font-bold balance-text text-green-400" id="profile-balance">$0.00</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Section -->
+    <div id="chat-section" class="hidden mb-20">
+        <h3 class="font-bold mb-3">Global Chat</h3>
+        <div class="glass-card p-4 flex flex-col" style="height: 500px;">
+            <div id="chat-messages" class="flex-1 overflow-y-auto space-y-3 mb-4 pr-2">
+                <!-- Chat messages will be injected here -->
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" class="flex-1 bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm focus:outline-none focus:border-blue-500" placeholder="Type a message..." maxlength="200">
+                <button id="send-chat-btn" class="btn-gold px-4 py-2 rounded-lg font-bold text-sm">
+                    Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Nav (Floating) -->
+    <div class="fixed bottom-6 left-4 right-4 glass-card p-2 flex justify-around items-center z-50">
+        <button id="nav-home" onclick="showSection('home')" class="flex flex-col items-center p-2 text-blue-400">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            <span class="text-[10px] mt-1">Home</span>
+        </button>
+        <button id="nav-chat" onclick="showSection('chat')" class="flex flex-col items-center p-2 text-gray-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+            </svg>
+            <span class="text-[10px] mt-1">Chat</span>
+        </button>
+        <button id="nav-history" onclick="showSection('history')" class="flex flex-col items-center p-2 text-gray-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span class="text-[10px] mt-1">History</span>
+        </button>
+        <button id="nav-wallet" onclick="showSection('wallet')" class="flex flex-col items-center p-2 text-gray-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+            </svg>
+            <span class="text-[10px] mt-1">Wallet</span>
+        </button>
+        <button id="nav-profile" onclick="showSection('profile')" class="flex flex-col items-center p-2 text-gray-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            </svg>
+            <span class="text-[10px] mt-1">Profile</span>
+        </button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        let isMinimized = false;
+        let selectedNumbers = [];
+        const minimizeBtn = document.getElementById('minimize-btn');
+        
+        // Multiplier calculation function
+        function getMultiplier(numSelected) {
+            if (numSelected <= 1) return 100;
+            if (numSelected <= 3) return Math.floor(100 / numSelected * 0.9);
+            if (numSelected <= 5) return Math.floor(100 / numSelected * 0.8);
+            if (numSelected <= 7) return Math.floor(100 / numSelected * 0.7);
+            return Math.floor(100 / numSelected * 0.6);
+        }
+
+        // Pass server data to JS
+        const sessionData = {
+            id: "{{ current_session.id if current_session else 'null' }}",
+            number: "{{ current_session.session_number if current_session else '----' }}",
+            status: "{{ current_session.status if current_session else '' }}",
+            closeTime: "{{ current_session.bet_close_time.isoformat() if current_session else '' }}",
+            drawTime: "{{ current_session.draw_time.isoformat() if current_session else '' }}",
+            seedHash: "{{ current_session.seed_hash if current_session else '' }}"
+        };
+
+        // Update session info UI
+        function updateSessionUI() {
+            if (sessionData.id !== 'null') {
+                document.getElementById('session-id').textContent = sessionData.number;
+                document.getElementById('seed-hash').textContent = sessionData.seedHash.substring(0, 12) + "...";
+
+                const statusIcon = document.getElementById('status-icon');
+                const statusText = document.getElementById('session-status-text');
+                statusIcon.className = "";
+                
+                if (sessionData.status === "OPEN") {
+                    statusIcon.classList.add('glow-green');
+                    statusText.textContent = "OPEN FOR BETTING";
+                    statusIcon.innerHTML = `
+                        <svg class="w-5 h-5 text-green-400" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    `;
+                } else if (sessionData.status === "CLOSED") {
+                    statusIcon.classList.add('glow-red');
+                    statusText.textContent = "BETTING CLOSED";
+                    statusIcon.innerHTML = `
+                        <svg class="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/>
+                        </svg>
+                    `;
+                } else if (sessionData.status === "FINISHED") {
+                    statusIcon.classList.add('glow-gold');
+                    statusText.textContent = "DRAW FINISHED";
+                    statusIcon.innerHTML = `
+                        <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                    `;
+                }
+            }
+        }
+        updateSessionUI();
+
+        // Timer Function
+        function updateTimers() {
+            if (!sessionData.closeTime) return;
+            
+            const now = new Date();
+            const close = new Date(sessionData.closeTime + "Z"); // Treat as UTC
+            const draw = new Date(sessionData.drawTime + "Z");
+
+            const diffClose = close - now;
+            const diffDraw = draw - now;
+
+            if (diffClose > 0) {
+                const h = Math.floor(diffClose / 3600000).toString().padStart(2, '0');
+                const m = Math.floor((diffClose % 3600000) / 60000).toString().padStart(2, '0');
+                const s = Math.floor((diffClose % 60000) / 1000).toString().padStart(2, '0');
+                document.getElementById('bet-close-timer').textContent = `${h}:${m}:${s}`;
+            } else {
+                document.getElementById('bet-close-timer').textContent = "CLOSED";
+            }
+
+            if (diffDraw > 0) {
+                const h = Math.floor(diffDraw / 3600000).toString().padStart(2, '0');
+                const m = Math.floor((diffDraw % 3600000) / 60000).toString().padStart(2, '0');
+                const s = Math.floor((diffDraw % 60000) / 1000).toString().padStart(2, '0');
+                document.getElementById('draw-timer').textContent = `${h}:${m}:${s}`;
+            } else {
+                document.getElementById('draw-timer').textContent = "DRAWING...";
+            }
+        }
+        setInterval(updateTimers, 1000);
+        updateTimers();
+
+        // Live Browser Time
+        function updateLiveTime() {
+            const now = new Date();
+            document.getElementById('live-time').textContent = now.toLocaleTimeString();
+        }
+        setInterval(updateLiveTime, 1000);
+        updateLiveTime();
+
+        // User Info
+        const user = tg.initDataUnsafe?.user || { first_name: "Guest", id: 0 };
+        const fullName = user.first_name + (user.last_name ? " " + user.last_name : "");
+        
+        document.getElementById('user-name').textContent = fullName;
+        document.getElementById('profile-name').textContent = fullName;
+        if (user.username) {
+            document.getElementById('profile-username').textContent = "@" + user.username;
+        }
+        
+        // Set profile pictures
+        function setAvatar(elementId, userObj) {
+            const el = document.getElementById(elementId);
+            if (userObj.photo_url) {
+                el.innerHTML = `<img src="${userObj.photo_url}" alt="Profile" class="w-full h-full object-cover">`;
+            } else if (userObj.first_name) {
+                el.innerHTML = `<span class="font-bold">${userObj.first_name[0]}</span>`;
+            }
+        }
+        
+        setAvatar('user-avatar', user);
+        setAvatar('profile-avatar', user);
+
+        // Minimizer
+        minimizeBtn.onclick = () => {
+            const grid = document.getElementById('number-grid');
+            if (isMinimized) {
+                grid.classList.remove('minimized');
+                document.getElementById('minimize-icon').innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9M12 9v6M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                `;
+            } else {
+                grid.classList.add('minimized');
+                document.getElementById('minimize-icon').innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v4m0 4v4m4-8h4m-4 0H8M8 12h8"></path>
+                `;
+            }
+            isMinimized = !isMinimized;
+        };
+
+        // Generate Grid
+        const grid = document.getElementById('number-grid');
+        for (let i = 1; i <= 100; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'number-btn';
+            btn.textContent = i.toString().padStart(2, '0');
+            btn.onclick = () => toggleNumber(btn, i);
+            grid.appendChild(btn);
+        }
+
+        function toggleNumber(btn, num) {
+            if (selectedNumbers.includes(num)) {
+                selectedNumbers = selectedNumbers.filter(n => n !== num);
+                btn.classList.remove('selected');
+            } else {
+                if (selectedNumbers.length >= 10) {
+                    tg.showAlert("You can select max 10 numbers!");
+                    return;
+                }
+                selectedNumbers.push(num);
+                btn.classList.add('selected');
+            }
+            
+            const stakeSection = document.getElementById('stake-section');
+            if (selectedNumbers.length > 0) {
+                stakeSection.classList.remove('hidden');
+                document.getElementById('selected-count').textContent = selectedNumbers.length;
+                updateMultiplierAndPotential();
+            } else {
+                stakeSection.classList.add('hidden');
+            }
+        }
+
+        function updateMultiplierAndPotential() {
+            const multiplier = getMultiplier(selectedNumbers.length);
+            document.getElementById('current-multiplier').textContent = multiplier + "x";
+            updatePotentialWin();
+        }
+
+        function updatePotentialWin() {
+            const stake = parseFloat(document.getElementById('stake-input').value) || 0;
+            const multiplier = getMultiplier(selectedNumbers.length);
+            const potential = stake * multiplier;
+            document.getElementById('potential-win').textContent = "$" + potential.toFixed(2);
+        }
+
+        function setStake(amount) {
+            document.getElementById('stake-input').value = amount;
+            updatePotentialWin();
+        }
+
+        // Place Bet Logic
+        document.getElementById('place-bet-btn').onclick = async () => {
+            const stake = parseFloat(document.getElementById('stake-input').value);
+            if (!stake || stake < 2) {
+                tg.showAlert("Minimum bet is $2");
+                return;
+            }
+
+            if (selectedNumbers.length === 0) {
+                tg.showAlert("Select at least one number");
+                return;
+            }
+
+            tg.showConfirm(`Confirm bet of $${stake} on numbers: ${selectedNumbers.join(', ')}?`, async (confirmed) => {
+                if (confirmed) {
+                    try {
+                        const response = await fetch('/api/bet', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                user_id: user.id,
+                                session_id: parseInt(sessionData.id),
+                                numbers: selectedNumbers,
+                                stake: stake
+                            })
+                        });
+                        const result = await response.json();
+                        if (result.status === 'success') {
+                            tg.showAlert("Bet placed successfully!");
+                            document.getElementById('user-balance').textContent = `$${result.balance.toFixed(2)}`;
+                            document.getElementById('profile-balance').textContent = `$${result.balance.toFixed(2)}`;
+                            // Reset selection
+                            selectedNumbers = [];
+                            document.querySelectorAll('.number-btn.selected').forEach(el => el.classList.remove('selected'));
+                            document.getElementById('stake-section').classList.add('hidden');
+                        } else {
+                            tg.showAlert("Error: " + (result.detail || "Failed to place bet"));
+                        }
+                    } catch (e) {
+                        tg.showAlert("Network error");
+                    }
+                }
+            });
+        };
+
+        // Navigation
+        function showSection(section) {
+            // Hide all sections
+            document.getElementById('history-section').classList.add('hidden');
+            document.getElementById('wallet-section').classList.add('hidden');
+            document.getElementById('profile-section').classList.add('hidden');
+            document.getElementById('chat-section').classList.add('hidden');
+            document.getElementById('number-grid').parentElement.classList.add('hidden');
+            document.querySelector('.glass-card.p-4.mb-4').classList.add('hidden');
+            document.getElementById('stake-section').classList.add('hidden');
+            
+            // Reset nav buttons
+            document.querySelectorAll('[id^="nav-"]').forEach(btn => {
+                btn.classList.remove('text-blue-400');
+                btn.classList.add('text-gray-400');
+            });
+            
+            // Show selected section
+            switch(section) {
+                case 'home':
+                    document.getElementById('number-grid').parentElement.classList.remove('hidden');
+                    document.querySelector('.glass-card.p-4.mb-4').classList.remove('hidden');
+                    if (selectedNumbers.length > 0) {
+                        document.getElementById('stake-section').classList.remove('hidden');
+                    }
+                    document.getElementById('nav-home').classList.add('text-blue-400');
+                    document.getElementById('nav-home').classList.remove('text-gray-400');
+                    break;
+                case 'chat':
+                    document.getElementById('chat-section').classList.remove('hidden');
+                    document.getElementById('nav-chat').classList.add('text-blue-400');
+                    document.getElementById('nav-chat').classList.remove('text-gray-400');
+                    loadChatMessages();
+                    break;
+                case 'history':
+                    document.getElementById('history-section').classList.remove('hidden');
+                    document.getElementById('nav-history').classList.add('text-blue-400');
+                    document.getElementById('nav-history').classList.remove('text-gray-400');
+                    loadHistory();
+                    break;
+                case 'wallet':
+                    document.getElementById('wallet-section').classList.remove('hidden');
+                    document.getElementById('nav-wallet').classList.add('text-blue-400');
+                    document.getElementById('nav-wallet').classList.remove('text-gray-400');
+                    break;
+                case 'profile':
+                    document.getElementById('profile-section').classList.remove('hidden');
+                    document.getElementById('nav-profile').classList.add('text-blue-400');
+                    document.getElementById('nav-profile').classList.remove('text-gray-400');
+                    break;
+            }
+        }
+
+        // Chat functions
+        async function loadChatMessages() {
+            try {
+                const res = await fetch('/api/chat/messages');
+                const messages = await res.json();
+                const container = document.getElementById('chat-messages');
+                container.innerHTML = '';
+                messages.forEach(msg => renderChatMessage(msg));
+                container.scrollTop = container.scrollHeight;
+            } catch (e) {
+                console.error('Failed to load chat messages:', e);
+            }
+        }
+
+        function renderChatMessage(msg) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = 'bg-white/5 border border-white/10 rounded-lg p-3';
+            const likedBy = msg.liked_by ? msg.liked_by.split(',') : [];
+            const isLiked = likedBy.includes(String(user.id));
+            
+            div.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <span class="font-bold text-sm text-blue-400">${msg.user_full_name}</span>
+                        ${msg.user_username ? `<span class="text-xs text-gray-400 ml-1">@${msg.user_username}</span>` : ''}
+                    </div>
+                    <span class="text-xs text-gray-500">${new Date(msg.created_at).toLocaleTimeString()}</span>
+                </div>
+                <p class="text-sm mb-2">${msg.content}</p>
+                <div class="flex items-center gap-4">
+                    <button onclick="copyMessage('${msg.content.replace(/'/g, "\\'")}')" class="text-xs text-gray-400 hover:text-white flex items-center gap-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Copy
+                    </button>
+                    <button onclick="likeMessage(${msg.id})" class="text-xs ${isLiked ? 'text-pink-400' : 'text-gray-400 hover:text-pink-400'} flex items-center gap-1">
+                        <svg class="w-4 h-4" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                        ${msg.likes_count || ''}
+                    </button>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const content = input.value.trim();
+            if (!content) return;
+            
+            try {
+                const response = await fetch('/api/chat/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: user.id, content })
+                });
+                
+                if (response.ok) {
+                    input.value = '';
+                    loadChatMessages();
+                } else {
+                    const err = await response.json();
+                    tg.showAlert(err.detail || 'Failed to send message');
+                }
+            } catch (e) {
+                tg.showAlert('Network error');
+            }
+        }
+
+        async function likeMessage(msgId) {
+            const formData = new FormData();
+            formData.append('user_id', user.id);
+            
+            try {
+                const response = await fetch(`/api/chat/${msgId}/like`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    loadChatMessages();
+                }
+            } catch (e) {
+                console.error('Failed to like message:', e);
+            }
+        }
+
+        function copyMessage(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                tg.showToast?.('Copied!');
+            });
+        }
+
+        // Set up chat event listeners
+        document.getElementById('send-chat-btn').onclick = sendChatMessage;
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChatMessage();
+        });
+
+        async function loadHistory() {
+            const res = await fetch(`/api/history/${user.id}`);
+            const data = await res.json();
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+            
+            data.forEach(bet => {
+                const item = document.createElement('div');
+                item.className = 'glass-card p-3';
+                
+                // Format numbers with proper spacing
+                const numbersArray = bet.numbers.split(',').map(n => n.trim());
+                // Generate HTML for numbers, highlight if matches winning number
+                const winNum = bet.winning_number;
+                const numbersHtml = numbersArray.map(n => {
+                    if (winNum && String(winNum) === n) {
+                        return `<span class="history-win-num px-2 py-0.5 rounded">${n}</span>`;
+                    }
+                    return `<span class="text-sm">${n}</span>`;
+                }).join(', ');
+                // Calculate multiplier for display (even on old bets)
+                const numCount = numbersArray.length;
+                const multiplier = getMultiplier(numCount);
+                
+                let outcomeText = 'Pending';
+                let outcomeClass = 'text-gray-300';
+                if (bet.status === 'WON' || (winNum && numbersArray.includes(String(winNum)))) {
+                    outcomeText = 'WON';
+                    outcomeClass = 'text-green-400 font-bold';
+                } else if (bet.status === 'LOST' || (winNum !== null && winNum !== undefined)) {
+                    outcomeText = 'LOST';
+                    outcomeClass = 'text-red-400 font-bold';
+                }
+
+                item.innerHTML = `
+                    <div class="flex justify-between items-start mb-1">
+                        <div>
+                            <p class="text-[10px] text-gray-400 uppercase">Session #${bet.session_number}</p>
+                            <p class="text-sm font-bold">Numbers: ${numbersHtml}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-bold">$${bet.stake.toFixed(2)}</p>
+                            <p class="text-xs ${outcomeClass}">${outcomeText}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-gray-500">
+                        <span>Multiplier: ${multiplier}x</span>
+                        <span>Potential Win: $${(bet.stake * multiplier).toFixed(2)}</span>
+                    </div>
+                    ${bet.payout > 0 ? `
+                        <div class="mt-1 pt-1 border-t border-white/10">
+                            <p class="text-green-400 text-sm font-bold">Won: $${bet.payout.toFixed(2)}</p>
+                        </div>
+                    ` : ''}
+                    <div class="mt-2 text-[12px] text-gray-400">
+                        <span>Outcome Number: ${winNum ? winNum : '—'}</span>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // Initialize user data from API
+        if (user.id) {
+            fetch(`/api/user/${user.id}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.error) {
+                        document.getElementById('user-balance').textContent = `$${data.balance.toFixed(2)}`;
+                        document.getElementById('profile-balance').textContent = `$${data.balance.toFixed(2)}`;
+                    }
+                });
+            
+            // Update players online
+            async function keepOnline() {
+                try {
+                    const res = await fetch(`/api/players-online/${user.id}`, { method: 'POST' });
+                    const data = await res.json();
+                    document.getElementById('players-online').textContent = data.count;
+                } catch (e) {
+                    console.error("Failed to update online status:", e);
+                }
+            }
+            keepOnline();
+            setInterval(keepOnline, 30000);  // Refresh every 30 seconds
+        } else {
+            // Set initial players count even if no user
+            fetch(`/api/players-online`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('players-online').textContent = data.count;
+                });
+        }
+    </script>
+</body>
+</html>
