@@ -94,6 +94,37 @@ body {
     box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
     border-color: #60A5FA;
 }
+
+/* Number button animations when clicked */
+.number-btn:active {
+    transform: scale(0.95);
+}
+
+/* SD mode selected button color */
+.number-btn.selected.sd-mode {
+    background: #A855F7;
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+    border-color: #C084FC;
+}
+
+/* Add number grid transition */
+.number-grid {
+    transition: all 0.3s ease;
+}
+
+/* SD mode number button hover effect */
+.number-btn.sd-mode:hover {
+    border-color: rgba(168, 85, 247, 0.4);
+}
+
+/* Coin/Network active state */
+.coin-btn.active, .network-btn.active {
+    transition: all 0.2s ease;
+}
+.coin-btn.active[data-coin] {
+    border-color: currentColor;
+    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+}
 .glow-green { animation: pulse-green 2s infinite; }
 @keyframes pulse-green { 0%,100% { filter: drop-shadow(0 0 5px #10B981); } 50% { filter: drop-shadow(0 0 15px #10B981); } }
 .glow-red { animation: pulse-red 2s infinite; }

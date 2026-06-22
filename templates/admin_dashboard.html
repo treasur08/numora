@@ -524,39 +524,49 @@
         </div>
 
         <!-- Main Content Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            <!-- Manual Draw Control -->
-            {% if current_session %}
-            <div class="glass-card p-6 lg:col-span-1">
-                <h2 class="section-title">Manual Draw</h2>
-                <p class="text-sm text-gray-500 mb-4">Session #{{ current_session.session_number }} • <span class="badge badge-warning">{{ current_session.status }}</span></p>
-                
-                {% if current_session.winning_number %}
-                <div class="success-message mb-4">
-                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
-                        </svg>
-                        <p class="font-600">Winning number already set!</p>
-                    </div>
-                    <p class="text-sm mt-1">Number: <span class="text-yellow-400 font-700">{{ current_session.winning_number }}</span></p>
-                    <p class="text-xs mt-1 text-gray-400">Will be revealed at scheduled draw time</p>
-                </div>
-                {% endif %}
-                
-                <div class="form-group">
-                    <label class="form-label">Winning Number (1-100)</label>
-                    <input type="number" id="manual-number" placeholder="Enter number..." min="1" max="100" class="w-full" value="{{ current_session.winning_number if current_session.winning_number else '' }}">
-                </div>
-                
-                <button id="set-winner-btn" class="btn btn-primary w-full">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <!-- Manual Draw Control -->
+        {% if current_session %}
+        <div class="glass-card p-6 lg:col-span-1">
+            <h2 class="section-title">Manual Draw</h2>
+            <p class="text-sm text-gray-500 mb-4">Session #{{ current_session.session_number }} • <span class="badge badge-warning">{{ current_session.status }}</span></p>
+            
+            {% if current_session.winning_number or current_session.winning_number_sd %}
+            <div class="success-message mb-4">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
                     </svg>
-                    {{ 'Update Winner' if current_session.winning_number else 'Set Winner' }}
-                </button>
+                    <p class="font-600">Winning numbers already set!</p>
+                </div>
+                {% if current_session.winning_number %}
+                <p class="text-sm mt-1">All Digits: <span class="text-yellow-400 font-700">{{ current_session.winning_number }}</span></p>
+                {% endif %}
+                {% if current_session.winning_number_sd %}
+                <p class="text-sm mt-1">Single Digit: <span class="text-yellow-400 font-700">{{ current_session.winning_number_sd }}</span></p>
+                {% endif %}
+                <p class="text-xs mt-1 text-gray-400">Will be revealed at scheduled draw time</p>
             </div>
             {% endif %}
+            
+            <div class="form-group">
+                <label class="form-label">All Digits (1-100)</label>
+                <input type="number" id="manual-number" placeholder="Enter number..." min="1" max="100" class="w-full" value="{{ current_session.winning_number if current_session.winning_number else '' }}">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Single Digit (0-9)</label>
+                <input type="number" id="manual-number-sd" placeholder="Enter number..." min="0" max="9" class="w-full" value="{{ current_session.winning_number_sd if current_session.winning_number_sd else '' }}">
+            </div>
+            
+            <button id="set-winner-btn" class="btn btn-primary w-full">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                {{ 'Update Winners' if current_session.winning_number or current_session.winning_number_sd else 'Set Winners' }}
+            </button>
+        </div>
+        {% endif %}
 
             <!-- Exposure Risk Panel -->
             <div class="glass-card p-6 lg:col-span-2">
@@ -659,12 +669,30 @@
         if (setWinnerBtn && currentSessionId) {
             setWinnerBtn.onclick = async () => {
                 const winningNumber = document.getElementById('manual-number').value;
-                if (!winningNumber || winningNumber < 1 || winningNumber > 100) {
-                    showError('Please enter a number between 1 and 100');
+                const winningNumberSd = document.getElementById('manual-number-sd').value;
+                
+                if (!winningNumber && !winningNumberSd) {
+                    showError('Please enter at least one winning number');
                     return;
                 }
                 
-                if (!confirm('🎯 Confirm setting winning number to ' + winningNumber + '?')) return;
+                if (winningNumber && (winningNumber < 1 || winningNumber > 100)) {
+                    showError('All Digits number must be between 1 and 100');
+                    return;
+                }
+                
+                if (winningNumberSd && (winningNumberSd < 0 || winningNumberSd > 9)) {
+                    showError('Single Digit number must be between 0 and 9');
+                    return;
+                }
+                
+                let confirmMsg = '🎯 Confirm setting';
+                if (winningNumber) confirmMsg += ' All Digits number to ' + winningNumber;
+                if (winningNumber && winningNumberSd) confirmMsg += ' and';
+                if (winningNumberSd) confirmMsg += ' Single Digit number to ' + winningNumberSd;
+                confirmMsg += '?';
+                
+                if (!confirm(confirmMsg)) return;
                 
                 setWinnerBtn.disabled = true;
                 const originalText = setWinnerBtn.innerHTML;
@@ -672,7 +700,8 @@
                 
                 const formData = new FormData();
                 formData.append('session_id', currentSessionId);
-                formData.append('winning_number', winningNumber);
+                if (winningNumber) formData.append('winning_number', winningNumber);
+                if (winningNumberSd) formData.append('winning_number_sd', winningNumberSd);
                 formData.append('auth', authKey);
                 
                 try {
@@ -681,7 +710,7 @@
                         body: formData
                     });
                     if (response.ok) {
-                        showSuccess('✓ Winning number stored! It will be revealed at the scheduled draw time');
+                        showSuccess('✓ Winning numbers stored! They will be revealed at the scheduled draw time');
                         setTimeout(() => window.location.reload(), 1500);
                     } else {
                         showError('✗ Error processing draw');

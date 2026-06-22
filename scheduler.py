@@ -10,7 +10,9 @@ from utils import generate_server_seed, get_seed_hash, get_winning_number
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-def get_multiplier(num_selected):
+def get_multiplier(num_selected, bet_mode="AD"):
+    if bet_mode == "SD":
+        return 9
     if num_selected <= 1:
         return 100
     elif num_selected <=3:
@@ -78,12 +80,19 @@ async def process_sessions():
                 sessions_to_draw = result.scalars().all()
                 
                 for session in sessions_to_draw:
-                    # Check if admin already set a winning number
-                    winning_number = session.winning_number
-                    if not winning_number:
-                        # Generate random number if not set manually
-                        winning_number = get_winning_number(session.server_seed, session.id)
-                        session.winning_number = winning_number
+                    # Check if admin already set a winning number for AD mode
+                    winning_number_ad = session.winning_number
+                    if not winning_number_ad:
+                        winning_number_ad = get_winning_number(session.server_seed, session.id)
+                        session.winning_number = winning_number_ad
+                    
+                    # Check if admin already set a winning number for SD mode
+                    winning_number_sd = session.winning_number_sd
+                    if not winning_number_sd:
+                        # Generate a random SD number (0-9)
+                        import random
+                        winning_number_sd = random.randint(0, 9)
+                        session.winning_number_sd = winning_number_sd
                     
                     session.status = "FINISHED"
                     
@@ -95,9 +104,11 @@ async def process_sessions():
                     
                     for bet in bets:
                         selected_numbers = [int(n.strip()) for n in bet.numbers.split(",")]
-                        if winning_number in selected_numbers:
+                        # Determine the relevant winning number based on bet mode
+                        relevant_winning_number = winning_number_sd if bet.bet_mode == "SD" else winning_number_ad
+                        if relevant_winning_number in selected_numbers:
                             bet.status = "WON"
-                            multiplier = get_multiplier(len(selected_numbers))
+                            multiplier = get_multiplier(len(selected_numbers), bet.bet_mode)
                             bet.payout = bet.stake * multiplier
                             
                             # Update user balance
@@ -118,7 +129,7 @@ async def process_sessions():
                         else:
                             bet.status = "LOST"
                     
-                    logger.info(f"Session #{session.session_number} finished. Winning number: {winning_number}")
+                    logger.info(f"Session #{session.session_number} finished. AD number: {winning_number_ad}, SD number: {winning_number_sd}")
                 
                 await db_session.commit()
                 

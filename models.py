@@ -25,7 +25,8 @@ class Session(Base):
     bet_close_time = Column(DateTime)
     draw_time = Column(DateTime)
     status = Column(String, default="OPEN")  # OPEN, CLOSED, DRAWING, FINISHED
-    winning_number = Column(Integer, nullable=True)
+    winning_number = Column(Integer, nullable=True)  # For AD mode (00-99)
+    winning_number_sd = Column(Integer, nullable=True)  # For SD mode (0-9)
     server_seed = Column(String, nullable=True)
     seed_hash = Column(String, nullable=True)
     
@@ -38,6 +39,7 @@ class Bet(Base):
     user_id = Column(BigInteger, ForeignKey('users.id'))
     session_id = Column(Integer, ForeignKey('sessions.id'))
     numbers = Column(String)  # Comma separated numbers or JSON
+    bet_mode = Column(String, default="AD")  # AD (All Digits), SD (Single Digit)
     stake = Column(Float)
     potential_win = Column(Float)
     payout = Column(Float, default=0.0)

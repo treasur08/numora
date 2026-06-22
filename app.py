@@ -32,7 +32,9 @@ async def remove_user_after_timeout(user_id: int):
     if user_id in user_timeout:
         del user_timeout[user_id]
 
-def get_multiplier(num_selected):
+def get_multiplier(num_selected, bet_mode="AD"):
+    if bet_mode == "SD":
+        return 9
     if num_selected <= 1:
         return 100
     elif num_selected <= 3:
@@ -49,6 +51,7 @@ class BetRequest(BaseModel):
     session_id: int
     numbers: List[int]
     stake: float
+    bet_mode: str = "AD"  # "AD" or "SD"
 
 @app.post("/api/bet")
 async def place_bet(bet_req: BetRequest, db: AsyncSession = Depends(get_db)):
@@ -65,17 +68,35 @@ async def place_bet(bet_req: BetRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Session is not open for betting")
     
     # 3. Validate Bet
-    if bet_req.stake < 2:
-        raise HTTPException(status_code=400, detail="Minimum bet is $2")
-    
-    if not (1 <= len(bet_req.numbers) <= 10):
-        raise HTTPException(status_code=400, detail="Select 1 to 10 numbers")
+    if bet_req.bet_mode == "SD":
+        # SD mode: stake is per digit, total cost = stake * num of digits
+        if bet_req.stake < 2 or bet_req.stake > 1000:
+            raise HTTPException(status_code=400, detail="Stake per digit must be between $2 and $1000")
+        if len(bet_req.numbers) < 1:
+            raise HTTPException(status_code=400, detail="Select at least 1 digit for Single Digit mode")
+        for num in bet_req.numbers:
+            if not (0 <= num <= 9):
+                raise HTTPException(status_code=400, detail="Digits must be between 0 and 9 for Single Digit mode")
+    else:  # AD mode
+        if bet_req.stake < 2:
+            raise HTTPException(status_code=400, detail="Minimum bet is $2")
+        if not (1 <= len(bet_req.numbers) <= 10):
+            raise HTTPException(status_code=400, detail="Select 1 to 10 numbers for All Digits mode")
+        for num in bet_req.numbers:
+            if not (1 <= num <= 100):
+                raise HTTPException(status_code=400, detail="Numbers must be between 1 and 100 for All Digits mode")
 
-    total_cost = bet_req.stake
+    # Calculate total cost
+    if bet_req.bet_mode == "SD":
+        total_cost = bet_req.stake * len(bet_req.numbers)
+    else:
+        total_cost = bet_req.stake
+        
     if user.balance < total_cost:
-        raise HTTPException(status_code=400, detail="Insufficient balance")
+        raise HTTPException(status_code=400, detail=f"Insufficient balance. Need ${total_cost:.2f}")
     
-    multiplier = get_multiplier(len(bet_req.numbers))
+    multiplier = get_multiplier(len(bet_req.numbers), bet_req.bet_mode)
+    potential_win = bet_req.stake * multiplier if bet_req.bet_mode == "SD" else bet_req.stake * multiplier
 
     # 4. Process Bet
     user.balance -= total_cost
@@ -84,8 +105,9 @@ async def place_bet(bet_req: BetRequest, db: AsyncSession = Depends(get_db)):
         user_id=user.id,
         session_id=session.id,
         numbers=",".join(map(str, bet_req.numbers)),
+        bet_mode=bet_req.bet_mode,
         stake=bet_req.stake,
-        potential_win=bet_req.stake * multiplier,
+        potential_win=potential_win,
         status="PENDING"
     )
     
@@ -105,25 +127,27 @@ async def place_bet(bet_req: BetRequest, db: AsyncSession = Depends(get_db)):
 @app.get("/api/history/{user_id}")
 async def get_bet_history(user_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(
-        select(Bet, BetSession.session_number, BetSession.winning_number, BetSession.status)
+        select(Bet, BetSession.session_number, BetSession.winning_number, BetSession.winning_number_sd, BetSession.status)
         .join(BetSession, Bet.session_id == BetSession.id)
         .where(Bet.user_id == user_id)
         .order_by(Bet.created_at.desc())
         .limit(50)
     )
     history = []
-    for bet, session_num, winning_number, session_status in result:
+    for bet, session_num, winning_number, winning_number_sd, session_status in result:
         # Only show winning number and WON status if session is FINISHED
         show_winning_number = session_status == "FINISHED"
         show_status = bet.status if session_status == "FINISHED" else "PENDING"
         show_payout = bet.payout if session_status == "FINISHED" else 0
+        relevant_winning_number = winning_number_sd if bet.bet_mode == "SD" else winning_number
         history.append({
             "session_number": session_num,
             "numbers": bet.numbers,
             "stake": bet.stake,
             "payout": show_payout,
             "status": show_status,
-            "winning_number": winning_number if show_winning_number else None,
+            "winning_number": relevant_winning_number if show_winning_number else None,
+            "bet_mode": bet.bet_mode,
             "created_at": bet.created_at.isoformat()
         })
     return history
@@ -156,6 +180,17 @@ async def send_chat_message(req: ChatMessageRequest, db: AsyncSession = Depends(
         content=req.content.strip()
     )
     db.add(new_message)
+    
+    # Delete old messages if we have more than 60
+    result = await db.execute(select(ChatMessage).order_by(ChatMessage.created_at.desc()))
+    all_messages = result.scalars().all()
+    if len(all_messages) >= 60:
+        # Delete the oldest ones
+        num_to_delete = len(all_messages) - 59  # Keep 59, add 1 makes 60
+        old_messages = all_messages[-num_to_delete:]
+        for msg in old_messages:
+            await db.delete(msg)
+    
     await db.commit()
     await db.refresh(new_message)
     
@@ -342,7 +377,7 @@ async def admin_dashboard(request: Request, auth: Optional[str] = None, db: Asyn
         bets = bets_result.scalars().all()
         for bet in bets:
             nums = [int(n.strip()) for n in bet.numbers.split(",")]
-            multiplier = get_multiplier(len(nums))
+            multiplier = get_multiplier(len(nums), bet.bet_mode)
             for n in nums:
                 risk_data[n] = risk_data.get(n, 0) + (bet.stake * multiplier)
 
@@ -360,12 +395,14 @@ async def admin_dashboard(request: Request, auth: Optional[str] = None, db: Asyn
     })
 
 @app.post("/api/admin/draw")
-async def manual_draw(session_id: int = Form(...), winning_number: int = Form(...), auth: str = Form(...), db: AsyncSession = Depends(get_db)):
+async def manual_draw(session_id: int = Form(...), winning_number: Optional[int] = Form(None), winning_number_sd: Optional[int] = Form(None), auth: str = Form(...), db: AsyncSession = Depends(get_db)):
     if auth != ADMIN_PASSWORD:
         raise HTTPException(status_code=401, detail="Unauthorized")
     
-    if not (1 <= winning_number <= 100):
-        raise HTTPException(status_code=400, detail="Number must be between 1 and 100")
+    if winning_number is not None and not (1 <= winning_number <= 100):
+        raise HTTPException(status_code=400, detail="All Digits number must be between 1 and 100")
+    if winning_number_sd is not None and not (0 <= winning_number_sd <= 9):
+        raise HTTPException(status_code=400, detail="Single Digit number must be between 0 and 9")
         
     result = await db.execute(select(BetSession).where(BetSession.id == session_id))
     session = result.scalar_one_or_none()
@@ -376,17 +413,13 @@ async def manual_draw(session_id: int = Form(...), winning_number: int = Form(..
     if session.status == "FINISHED":
         raise HTTPException(status_code=400, detail="Session already finished")
 
-    # Just store the winning number, don't change status yet!
-    # The scheduler will handle revealing and payout at normal time
-    # We'll use a "manual_winning_number" field? Wait let's check model
-    # Let's just store it temporarily in winning_number but don't mark as finished
-    # Or add a new status, but let's use existing fields
-    session.winning_number = winning_number
-    # Let's add a new status "PENDING_REVEAL" to indicate it's set but not revealed yet
-    # Wait we need to update the model first!
+    if winning_number is not None:
+        session.winning_number = winning_number
+    if winning_number_sd is not None:
+        session.winning_number_sd = winning_number_sd
     
     await db.commit()
-    return {"status": "success", "message": "Winning number set! It will be revealed at the normal draw time"}
+    return {"status": "success", "message": "Winning number(s) set! They will be revealed at the normal draw time"}
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
@@ -424,20 +457,20 @@ async def read_root(request: Request, db: AsyncSession = Depends(get_db)):
     )
     current_session = result.scalar_one_or_none()
     
-    # Get last 5 finished sessions
-    last_5_result = await db.execute(
+    # Get last 7 finished sessions
+    last_7_result = await db.execute(
         select(BetSession)
         .where(BetSession.status == "FINISHED")
         .order_by(BetSession.draw_time.desc())
-        .limit(5)
+        .limit(7)
     )
-    last_5_sessions = last_5_result.scalars().all()
+    last_7_sessions = last_7_result.scalars().all()
     
     return templates.TemplateResponse("index.html", {
         "request": request,
         "current_session": current_session,
         "initial_players": len(players_online),
-        "last_5_sessions": last_5_sessions
+        "last_7_sessions": last_7_sessions
     })
 
 @app.get("/api/user/{user_id}")

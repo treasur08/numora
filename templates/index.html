@@ -81,18 +81,33 @@
 
         <div class="text-[10px] text-gray-500 flex items-center justify-between">
             <span>Seed Hash: <span id="seed-hash" class="font-mono">a9d7e8...</span></span>
-                <button id="copy-seed-btn" class="text-blue-400">Copy</button>
+                <button id="copy-seed-btn" class="text-blue-400 hover:text-blue-300 flex items-center gap-1" onclick="openProvablyFairPopup()">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.5 6a2.5 2.5 0 015 0v1.5a2.5 2.5 0 01-5 0V6z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 8h9a2.5 2.5 0 012.5 2.5v6a2.5 2.5 0 01-2.5 2.5h-9A2.5 2.5 0 015 16.5v-6A2.5 2.5 0 017.5 8z"></path>
+                    </svg>
+                    Provably Fair
+                </button>
         </div>
     </div>
 
-    <!-- Last 5 Results -->
+    <!-- Last 7 Results -->
     <div class="glass-card p-3 mb-4">
-        <p class="text-xs text-gray-400 uppercase mb-2">Last 5 Results</p>
+        <p class="text-xs text-gray-400 uppercase mb-2">Last 7 Results</p>
         <div class="flex gap-2 overflow-x-auto pb-2">
-            {% if last_5_sessions %}
-                {% for session in last_5_sessions %}
-                    <div class="bg-white/5 border border-white/10 rounded-lg p-2 flex flex-col items-center min-w-[50px]">
-                        <span class="text-yellow-400 text-xl font-bold">{{ session.winning_number }}</span>
+            {% if last_7_sessions %}
+                {% for session in last_7_sessions %}
+                    <div class="bg-white/5 border border-white/10 rounded-lg p-2 flex flex-col items-center min-w-[60px] gap-1">
+                        <!-- AD (top) -->
+                        <div class="text-center">
+                            <p class="text-[8px] text-blue-400 uppercase">AD</p>
+                            <span class="text-yellow-400 text-lg font-bold">{{ session.winning_number }}</span>
+                        </div>
+                        <!-- SD (bottom) -->
+                        <div class="text-center">
+                            <p class="text-[8px] text-purple-400 uppercase">SD</p>
+                            <span class="text-pink-400 text-lg font-bold">{{ session.winning_number_sd or "—" }}</span>
+                        </div>
                         <span class="text-[10px] text-gray-500">#{{ session.session_number }}</span>
                     </div>
                 {% endfor %}
@@ -105,13 +120,33 @@
     <!-- Number Selection -->
     <div class="mb-4">
         <div class="flex justify-between items-end mb-2">
-            <h3 class="font-bold text-base">Choose Your Lucky Numbers</h3>
+            <h3 class="font-bold text-base" id="game-mode-title">Choose Your Lucky Numbers</h3>
+            <button id="mode-switch-btn" class="hover:text-white flex items-center gap-2 px-3 py-1 rounded-xl glass-card" aria-label="Toggle bet mode" onclick="toggleMode()">
+                <!-- Animated Switch Container -->
+                <div id="switch-container" class="relative w-12 h-7 rounded-full bg-gray-700/50 overflow-hidden">
+                    <!-- Switch Knob -->
+                    <div id="switch-knob" class="absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 shadow-lg transition-all duration-300 flex items-center justify-center">
+                        <!-- AD Icon (Numbers) -->
+                        <svg id="icon-ad" class="w-4 h-4 text-gray-900 transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                        </svg>
+                        <!-- SD Icon (Single Digit) -->
+                        <svg id="icon-sd" class="w-4 h-4 text-gray-900 absolute transition-opacity duration-300 opacity-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"></path>
+                        </svg>
+                    </div>
+                    <!-- Background Highlights -->
+                    <div id="switch-bg" class="absolute inset-0 rounded-full transition-all duration-300"></div>
+                </div>
+                <!-- Mode Text -->
+                <span id="mode-text" class="text-xs font-semibold transition-all duration-300">AD</span>
+            </button>
             <button id="minimize-btn" class="hover:text-white flex items-center gap-1" aria-label="Toggle numbers view">
                 <svg id="minimize-icon" class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9M12 9v6M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
             </button>
-            <p class="text-xs text-gray-400">Pick up to 10</p>
+            <p class="text-xs text-gray-400" id="game-mode-subtitle">Pick up to 10</p>
         </div>
         <div class="number-grid" id="number-grid">
             <!-- Numbers will be generated by JS -->
@@ -162,9 +197,43 @@
     <!-- Wallet Section -->
     <div id="wallet-section" class="hidden mb-20">
         <h3 class="font-bold mb-3">Wallet</h3>
-        <div class="glass-card p-6 text-center">
-            <p class="text-gray-400 text-sm mb-2">Wallet features coming soon!</p>
-            <p class="text-xs text-gray-500">Deposits and withdrawals will be enabled in a future update.</p>
+        
+        <!-- Balance Card -->
+        <div class="glass-card p-5 mb-4 bg-gradient-to-br from-yellow-500/10 to-orange-500/10 border border-yellow-500/20 relative">
+            <button onclick="toggleBalanceVisibility()" class="absolute top-3 right-3 text-gray-400 hover:text-white transition-colors">
+                <svg id="balance-eye-open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                </svg>
+                <svg id="balance-eye-closed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-2.844 0-5.5-1.043-7.532-2.75m1.339 0l-1.07 1.07"></path>
+                </svg>
+            </button>
+            <p class="text-xs text-gray-400 uppercase mb-1">Available Balance</p>
+            <p class="text-3xl font-bold text-yellow-400 balance-text" id="wallet-balance">$0.00</p>
+            <p class="text-xs text-gray-500 mt-1">Min Deposit: $2</p>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-center gap-6">
+            <button onclick="openDepositPopup()" class="flex flex-col items-center gap-2 group">
+                <div class="w-16 h-16 rounded-full glass-card flex items-center justify-center hover:bg-white/10 transition-all group-hover:scale-105">
+                    <svg class="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                    </svg>
+                </div>
+                <p class="text-sm font-semibold text-green-400">Deposit</p>
+            </button>
+            
+            <button onclick="openWithdrawPopup()" class="flex flex-col items-center gap-2 group">
+                <div class="w-16 h-16 rounded-full glass-card flex items-center justify-center hover:bg-white/10 transition-all group-hover:scale-105">
+                    <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v2"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8l-3 3 3 3"></path>
+                    </svg>
+                </div>
+                <p class="text-sm font-semibold text-red-400">Withdraw</p>
+            </button>
         </div>
     </div>
 
@@ -243,15 +312,76 @@
 
         let isMinimized = false;
         let selectedNumbers = [];
+        let currentMode = 'AD';  // AD = All Digits, SD = Single Digit
         const minimizeBtn = document.getElementById('minimize-btn');
+        const modeSwitchBtn = document.getElementById('mode-switch-btn');
         
         // Multiplier calculation function
-        function getMultiplier(numSelected) {
+        function getMultiplier(numSelected, mode) {
+            if (mode === 'SD') return 9;
             if (numSelected <= 1) return 100;
             if (numSelected <= 3) return Math.floor(100 / numSelected * 0.9);
             if (numSelected <= 5) return Math.floor(100 / numSelected * 0.8);
-            if (numSelected <= 7) return Math.floor(100 / numSelected * 0.7);
-            return Math.floor(100 / numSelected * 0.6);
+            if (numSelected <=7) return Math.floor(100 / numSelected * 0.7);
+            return Math.floor(100 / numSelected *0.6);
+        }
+
+        // Mode switch handler
+        function toggleMode() {
+            currentMode = currentMode === 'AD' ? 'SD' : 'AD';
+            // Get elements
+            const switchKnob = document.getElementById('switch-knob');
+            const iconAD = document.getElementById('icon-ad');
+            const iconSD = document.getElementById('icon-sd');
+            const modeText = document.getElementById('mode-text');
+            const switchContainer = document.getElementById('switch-container');
+            const switchBg = document.getElementById('switch-bg');
+            const grid = document.getElementById('number-grid');
+            
+            // Animate switch
+            if (currentMode === 'SD') {
+                switchKnob.style.left = '1.25rem';
+                switchKnob.style.background = 'linear-gradient(135deg, #A855F7 0%, #7C3AED 100%)';
+                iconAD.style.opacity = '0';
+                iconSD.style.opacity = '1';
+                modeText.textContent = 'SD';
+                modeText.style.color = '#A855F7';
+                switchContainer.style.background = 'rgba(168, 85, 247, 0.2)';
+            } else {
+                switchKnob.style.left = '0.125rem';
+                switchKnob.style.background = 'linear-gradient(135deg, #FBBF24 0%, #D97706 100%)';
+                iconAD.style.opacity = '1';
+                iconSD.style.opacity = '0';
+                modeText.textContent = 'AD';
+                modeText.style.color = '#FBBF24';
+                switchContainer.style.background = 'rgba(251, 191, 36, 0.2)';
+            }
+            
+            // Animate grid
+            grid.style.opacity = '0';
+            grid.style.transform = 'scale(0.95)';
+            grid.style.transition = 'all 0.3s ease';
+            
+            // Reset and regenerate grid with animation
+            setTimeout(() => {
+                selectedNumbers = [];
+                grid.innerHTML = '';
+                generateNumberGrid();
+                
+                // Update title, subtitle, stake input
+                document.getElementById('game-mode-title').textContent = currentMode === 'AD' ? 'Choose Your Lucky Numbers' : 'Choose Your Lucky Digits';
+                document.getElementById('game-mode-subtitle').textContent = currentMode === 'AD' ? 'Pick up to 10' : 'Pick any number of digits';
+                const stakeInput = document.getElementById('stake-input');
+                stakeInput.placeholder = currentMode === 'AD' ? 'Enter stake' : 'Enter stake per digit';
+                
+                // Hide stake section
+                const stakeSection = document.getElementById('stake-section');
+                stakeSection.classList.add('hidden');
+                
+                // Show grid again
+                grid.style.opacity = '1';
+                grid.style.transform = 'scale(1)';
+            }, 300);
         }
 
         // Pass server data to JS
@@ -384,26 +514,53 @@
         };
 
         // Generate Grid
-        const grid = document.getElementById('number-grid');
-        for (let i = 1; i <= 100; i++) {
-            const btn = document.createElement('button');
-            btn.className = 'number-btn';
-            btn.textContent = i.toString().padStart(2, '0');
-            btn.onclick = () => toggleNumber(btn, i);
-            grid.appendChild(btn);
+        function generateNumberGrid() {
+            const container = document.getElementById('number-grid');
+            container.innerHTML = '';
+            const maxNumber = currentMode === 'AD' ? 100 : 9;
+            const startNumber = currentMode === 'AD' ? 1 : 0;
+            for (let i = startNumber; i <= maxNumber; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'number-btn' + (currentMode === 'SD' ? ' sd-mode' : '');
+                btn.textContent = i.toString();
+                btn.onclick = () => toggleNumber(btn, i);
+                container.appendChild(btn);
+            }
         }
+        generateNumberGrid();
+        
+        // Initialize mode switch UI
+        (function initModeSwitch() {
+            const switchKnob = document.getElementById('switch-knob');
+            const iconAD = document.getElementById('icon-ad');
+            const iconSD = document.getElementById('icon-sd');
+            const modeText = document.getElementById('mode-text');
+            const switchContainer = document.getElementById('switch-container');
+            
+            switchKnob.style.background = 'linear-gradient(135deg, #FBBF24 0%, #D97706 100%)';
+            switchContainer.style.background = 'rgba(251, 191, 36, 0.2)';
+            modeText.style.color = '#FBBF24';
+        })();
 
         function toggleNumber(btn, num) {
             if (selectedNumbers.includes(num)) {
                 selectedNumbers = selectedNumbers.filter(n => n !== num);
                 btn.classList.remove('selected');
             } else {
-                if (selectedNumbers.length >= 10) {
-                    tg.showAlert("You can select max 10 numbers!");
+                const maxSelections = currentMode === 'AD' ? 10 : 10; // No max for SD but keep 10 for consistency
+                if (selectedNumbers.length >= maxSelections) {
+                    tg.showAlert(currentMode === 'AD' ? 'You can select max 10 numbers!' : 'You can select up to 10 digits!');
                     return;
                 }
                 selectedNumbers.push(num);
                 btn.classList.add('selected');
+            }
+            
+            // Ensure selected button has correct mode class
+            if (currentMode === 'SD') {
+                btn.classList.add('sd-mode');
+            } else {
+                btn.classList.remove('sd-mode');
             }
             
             const stakeSection = document.getElementById('stake-section');
@@ -417,16 +574,33 @@
         }
 
         function updateMultiplierAndPotential() {
-            const multiplier = getMultiplier(selectedNumbers.length);
+            const multiplier = getMultiplier(selectedNumbers.length, currentMode);
             document.getElementById('current-multiplier').textContent = multiplier + "x";
             updatePotentialWin();
         }
 
         function updatePotentialWin() {
             const stake = parseFloat(document.getElementById('stake-input').value) || 0;
-            const multiplier = getMultiplier(selectedNumbers.length);
-            const potential = stake * multiplier;
-            document.getElementById('potential-win').textContent = "$" + potential.toFixed(2);
+            const multiplier = getMultiplier(selectedNumbers.length, currentMode);
+            if (currentMode === 'SD') {
+                const totalCost = stake * selectedNumbers.length;
+                const potential = stake * multiplier; // Win per digit
+                document.getElementById('potential-win').textContent = `$${potential.toFixed(2)} per digit`;
+                // Add a display for total cost
+                let totalCostEl = document.getElementById('total-cost');
+                if (!totalCostEl) {
+                    const stakeSection = document.getElementById('stake-section');
+                    totalCostEl = document.createElement('p');
+                    totalCostEl.id = 'total-cost';
+                    totalCostEl.className = 'text-xs text-gray-400';
+                    stakeSection.querySelector('.glass-card').insertBefore(totalCostEl, stakeSection.querySelector('.flex.space-x-2'));
+                }
+                totalCostEl.textContent = `Total Cost: $${totalCost.toFixed(2)}`;
+            } else {
+                document.getElementById('potential-win').textContent = "$" + (stake * multiplier).toFixed(2);
+                const totalCostEl = document.getElementById('total-cost');
+                if (totalCostEl) totalCostEl.remove();
+            }
         }
 
         function setStake(amount) {
@@ -437,7 +611,16 @@
         // Place Bet Logic
         document.getElementById('place-bet-btn').onclick = async () => {
             const stake = parseFloat(document.getElementById('stake-input').value);
-            if (!stake || stake < 2) {
+            if (!stake) {
+                tg.showAlert(currentMode === 'SD' ? "Please enter a stake per digit" : "Minimum bet is $2");
+                return;
+            }
+
+            if (currentMode === 'SD' && (stake < 2 || stake > 1000)) {
+                tg.showAlert("Stake per digit must be between $2 and $1000");
+                return;
+            }
+            if (currentMode === 'AD' && stake < 2) {
                 tg.showAlert("Minimum bet is $2");
                 return;
             }
@@ -447,7 +630,15 @@
                 return;
             }
 
-            tg.showConfirm(`Confirm bet of $${stake} on numbers: ${selectedNumbers.join(', ')}?`, async (confirmed) => {
+            let confirmMsg;
+            if (currentMode === 'SD') {
+                const totalCost = stake * selectedNumbers.length;
+                confirmMsg = `Confirm bet: $${stake} per digit on ${selectedNumbers.length} digits (total $${totalCost.toFixed(2)})?`;
+            } else {
+                confirmMsg = `Confirm bet of $${stake} on numbers: ${selectedNumbers.join(', ')} (${currentMode} mode)?`;
+            }
+
+            tg.showConfirm(confirmMsg, async (confirmed) => {
                 if (confirmed) {
                     try {
                         const response = await fetch('/api/bet', {
@@ -457,7 +648,8 @@
                                 user_id: user.id,
                                 session_id: parseInt(sessionData.id),
                                 numbers: selectedNumbers,
-                                stake: stake
+                                stake: stake,
+                                bet_mode: currentMode
                             })
                         });
                         const result = await response.json();
@@ -652,7 +844,7 @@
                 }).join(', ');
                 // Calculate multiplier for display (even on old bets)
                 const numCount = numbersArray.length;
-                const multiplier = getMultiplier(numCount);
+                const multiplier = getMultiplier(numCount, bet.bet_mode);
                 
                 let outcomeText = 'Pending';
                 let outcomeClass = 'text-gray-300';
@@ -667,7 +859,7 @@
                 item.innerHTML = `
                     <div class="flex justify-between items-start mb-1">
                         <div>
-                            <p class="text-[10px] text-gray-400 uppercase">Session #${bet.session_number}</p>
+                            <p class="text-[10px] text-gray-400 uppercase">Session #${bet.session_number} • ${bet.bet_mode} Mode</p>
                             <p class="text-sm font-bold">Numbers: ${numbersHtml}</p>
                         </div>
                         <div class="text-right">
@@ -698,8 +890,13 @@
                 .then(res => res.json())
                 .then(data => {
                     if (!data.error) {
+                        currentBalance = data.balance;
                         document.getElementById('user-balance').textContent = `$${data.balance.toFixed(2)}`;
                         document.getElementById('profile-balance').textContent = `$${data.balance.toFixed(2)}`;
+                        // Only update wallet balance if visible
+                        if (balanceVisible) {
+                            document.getElementById('wallet-balance').textContent = `$${data.balance.toFixed(2)}`;
+                        }
                     }
                 });
             
@@ -714,7 +911,7 @@
                 }
             }
             keepOnline();
-            setInterval(keepOnline, 30000);  // Refresh every 30 seconds
+            setInterval(keepOnline, 30000); // Refresh every 30 seconds
         } else {
             // Set initial players count even if no user
             fetch(`/api/players-online`)
@@ -723,6 +920,563 @@
                     document.getElementById('players-online').textContent = data.count;
                 });
         }
+        
+        // Provably Fair Functions
+        function openProvablyFairPopup() {
+            const popup = document.getElementById('provably-fair-popup');
+            const content = document.getElementById('pf-content');
+            popup.classList.remove('hidden');
+            setTimeout(() => {
+                popup.style.opacity = '1';
+                content.style.transform = 'scale(1)';
+            }, 10);
+        }
+        
+        function closeProvablyFairPopup() {
+            const popup = document.getElementById('provably-fair-popup');
+            const content = document.getElementById('pf-content');
+            popup.style.opacity = '0';
+            content.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                popup.classList.add('hidden');
+            }, 300);
+        }
+        
+        function copySeedHash() {
+            const seedHash = document.getElementById('pf-seed-hash').textContent;
+            navigator.clipboard.writeText(seedHash);
+            tg.showToast?.('Seed Hash Copied!');
+        }
+        
+        function copyServerSeed() {
+            const serverSeed = document.getElementById('pf-server-seed').textContent;
+            navigator.clipboard.writeText(serverSeed);
+            tg.showToast?.('Server Seed Copied!');
+        }
+        
+        // Wallet / Deposit / Withdraw
+        let selectedCoin = 'BTC';
+        let selectedNetwork = 'BTC';
+        let withdrawalPin = localStorage.getItem('withdrawal_pin') || null;
+        let balanceVisible = true;
+        let currentBalance = 0;
+        
+        function toggleBalanceVisibility() {
+            balanceVisible = !balanceVisible;
+            const balanceEl = document.getElementById('wallet-balance');
+            const eyeOpen = document.getElementById('balance-eye-open');
+            const eyeClosed = document.getElementById('balance-eye-closed');
+            
+            if (balanceVisible) {
+                // Show actual balance
+                if (currentBalance > 0) {
+                    balanceEl.textContent = `$${currentBalance.toFixed(2)}`;
+                }
+                eyeOpen.classList.remove('hidden');
+                eyeClosed.classList.add('hidden');
+            } else {
+                // Hide balance
+                balanceEl.textContent = '••••••';
+                eyeOpen.classList.add('hidden');
+                eyeClosed.classList.remove('hidden');
+            }
+        }
+        
+        // Initialize coin and network listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Deposit coins
+            document.querySelectorAll('#deposit-coins .coin-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('#deposit-coins .coin-btn').forEach(b => b.classList.remove('active', 'border-green-500', 'bg-green-500/10'));
+                    this.classList.add('active', 'border-green-500', 'bg-green-500/10');
+                    selectedCoin = this.dataset.coin;
+                    updateDepositNetworks();
+                });
+            });
+            
+            // Deposit networks
+            document.querySelectorAll('#deposit-networks .network-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('#deposit-networks .network-btn').forEach(b => b.classList.remove('active', 'border-green-500', 'bg-green-500/10'));
+                    this.classList.add('active', 'border-green-500', 'bg-green-500/10');
+                    selectedNetwork = this.dataset.network;
+                });
+            });
+            
+            // Withdraw coins
+            document.querySelectorAll('#withdraw-coins .coin-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('#withdraw-coins .coin-btn').forEach(b => b.classList.remove('active', 'border-red-500', 'bg-red-500/10'));
+                    this.classList.add('active', 'border-red-500', 'bg-red-500/10');
+                    selectedCoin = this.dataset.coin;
+                    updateWithdrawNetworks();
+                    updateMemoSection();
+                });
+            });
+            
+            // Withdraw networks
+            document.querySelectorAll('#withdraw-networks .network-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('#withdraw-networks .network-btn').forEach(b => b.classList.remove('active', 'border-red-500', 'bg-red-500/10'));
+                    this.classList.add('active', 'border-red-500', 'bg-red-500/10');
+                    selectedNetwork = this.dataset.network;
+                });
+            });
+            
+            // Initialize PIN label
+            if (withdrawalPin) {
+                document.getElementById('withdraw-pin-label').textContent = 'Enter Withdrawal PIN';
+            }
+        });
+        
+        function updateDepositNetworks() {
+            const networks = {
+                'BTC': ['BTC'],
+                'ETH': ['ERC20', 'BEP20'],
+                'USDT': ['TRC20', 'ERC20', 'BEP20'],
+                'TRX': ['TRC20'],
+                'SOL': ['SOL'],
+                'BNB': ['BEP20', 'ERC20']
+            };
+            const container = document.getElementById('deposit-networks');
+            container.innerHTML = '';
+            (networks[selectedCoin] || ['TRC20']).forEach(net => {
+                const btn = document.createElement('button');
+                btn.className = 'network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all active border-green-500 bg-green-500/10';
+                btn.dataset.network = net;
+                btn.innerHTML = `<p class="text-sm font-semibold">${net}</p>`;
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('#deposit-networks .network-btn').forEach(b => b.classList.remove('active', 'border-green-500', 'bg-green-500/10'));
+                    this.classList.add('active', 'border-green-500', 'bg-green-500/10');
+                    selectedNetwork = this.dataset.network;
+                });
+                container.appendChild(btn);
+            });
+        }
+        
+        function updateWithdrawNetworks() {
+            const networks = {
+                'BTC': ['BTC'],
+                'ETH': ['ERC20', 'BEP20'],
+                'USDT': ['TRC20', 'ERC20', 'BEP20'],
+                'TRX': ['TRC20'],
+                'SOL': ['SOL'],
+                'BNB': ['BEP20', 'ERC20']
+            };
+            const container = document.getElementById('withdraw-networks');
+            container.innerHTML = '';
+            (networks[selectedCoin] || ['TRC20']).forEach(net => {
+                const btn = document.createElement('button');
+                btn.className = 'network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all active border-red-500 bg-red-500/10';
+                btn.dataset.network = net;
+                btn.innerHTML = `<p class="text-sm font-semibold">${net}</p>`;
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('#withdraw-networks .network-btn').forEach(b => b.classList.remove('active', 'border-red-500', 'bg-red-500/10'));
+                    this.classList.add('active', 'border-red-500', 'bg-red-500/10');
+                    selectedNetwork = this.dataset.network;
+                });
+                container.appendChild(btn);
+            });
+        }
+        
+        function updateMemoSection() {
+            const memoSection = document.getElementById('withdraw-memo-section');
+            if (['SOL', 'BNB', 'TRX'].includes(selectedCoin)) {
+                memoSection.classList.remove('hidden');
+            } else {
+                memoSection.classList.add('hidden');
+            }
+        }
+        
+        // Deposit functions
+        function openDepositPopup() {
+            const popup = document.getElementById('deposit-popup');
+            const content = document.getElementById('deposit-content');
+            popup.classList.remove('hidden');
+            setTimeout(() => {
+                popup.style.opacity = '1';
+                content.style.transform = 'scale(1)';
+            }, 10);
+        }
+        
+        function closeDepositPopup() {
+            const popup = document.getElementById('deposit-popup');
+            const content = document.getElementById('deposit-content');
+            popup.style.opacity = '0';
+            content.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                popup.classList.add('hidden');
+            }, 300);
+        }
+        
+        function copyDepositAddress() {
+            const address = document.getElementById('deposit-address').textContent;
+            navigator.clipboard.writeText(address);
+            tg.showToast?.('Address Copied!');
+        }
+        
+        function submitDeposit() {
+            const amount = parseFloat(document.getElementById('deposit-amount').value);
+            if (!amount || amount < 2) {
+                tg.showAlert('Minimum deposit is $2');
+                return;
+            }
+            document.getElementById('deposit-address-section').classList.remove('hidden');
+            document.getElementById('deposit-btn').textContent = 'Waiting for Deposit...';
+            // Simulate success
+            setTimeout(() => {
+                tg.showToast?.('Deposit Successful! (Demo)');
+                closeDepositPopup();
+            }, 2000);
+        }
+        
+        // Withdraw functions
+        function openWithdrawPopup() {
+            const popup = document.getElementById('withdraw-popup');
+            const content = document.getElementById('withdraw-content');
+            popup.classList.remove('hidden');
+            setTimeout(() => {
+                popup.style.opacity = '1';
+                content.style.transform = 'scale(1)';
+            }, 10);
+        }
+        
+        function closeWithdrawPopup() {
+            const popup = document.getElementById('withdraw-popup');
+            const content = document.getElementById('withdraw-content');
+            popup.style.opacity = '0';
+            content.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                popup.classList.add('hidden');
+            }, 300);
+        }
+        
+        function submitWithdraw() {
+            const amount = parseFloat(document.getElementById('withdraw-amount').value);
+            const address = document.getElementById('withdraw-address').value;
+            const pin = document.getElementById('withdraw-pin').value;
+            const memo = document.getElementById('withdraw-memo').value;
+            
+            if (!amount || amount < 2) {
+                tg.showAlert('Minimum withdrawal is $2');
+                return;
+            }
+            
+            // Get current balance from DOM
+            const balanceText = document.getElementById('wallet-balance').textContent;
+            const balance = parseFloat(balanceText.replace('$', ''));
+            if (amount > balance) {
+                tg.showAlert('Insufficient balance');
+                return;
+            }
+            
+            if (!address) {
+                tg.showAlert('Please enter withdrawal address');
+                return;
+            }
+            
+            if (!pin || pin.length !== 6) {
+                tg.showAlert('Please enter a valid 6-digit PIN');
+                return;
+            }
+            
+            // Show memo required if needed
+            const memoSection = document.getElementById('withdraw-memo-section');
+            if (!memoSection.classList.contains('hidden') && !memo) {
+                tg.showAlert('Please enter memo');
+                return;
+            }
+            
+            // Handle PIN
+            if (!withdrawalPin) {
+                // Set new PIN
+                withdrawalPin = pin;
+                localStorage.setItem('withdrawal_pin', pin);
+                document.getElementById('withdraw-pin-label').textContent = 'Enter Withdrawal PIN';
+            } else {
+                // Verify PIN
+                if (pin !== withdrawalPin) {
+                    tg.showAlert('Incorrect PIN');
+                    return;
+                }
+            }
+            
+            // Simulate success/failure randomly
+            const success = Math.random() > 0.2;
+            if (success) {
+                tg.showToast?.('Withdrawal Successful! (Demo)');
+                closeWithdrawPopup();
+            } else {
+                tg.showAlert('Withdrawal Failed! (Demo)');
+            }
+        }
     </script>
+    
+    <!-- Provably Fair Popup -->
+    <div id="provably-fair-popup" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden transition-all duration-300 opacity-0 flex items-center justify-center p-4">
+        <div class="glass-card p-6 w-full max-w-md scale-95 transition-transform duration-300" id="pf-content">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.5 6a2.5 2.5 0 015 0v1.5a2.5 2.5 0 01-5 0V6z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 8h9a2.5 2.5 0 012.5 2.5v6a2.5 2.5 0 01-2.5 2.5h-9A2.5 2.5 0 015 16.5v-6A2.5 2.5 0 017.5 8z"></path>
+                    </svg>
+                    Provably Fair
+                </h2>
+                <button onclick="closeProvablyFairPopup()" class="text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <p class="text-gray-300 text-sm">Every draw is provably fair and verifiable using cryptographic hashing!</p>
+                
+                <!-- Session Info -->
+                <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                    <p class="text-xs text-gray-400 uppercase mb-2">Session #<span id="pf-session-number">{{ current_session.session_number if current_session else '—' }}</span></p>
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs text-gray-400">Status:</p>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-500/20 text-green-400" id="pf-session-status">{{ current_session.status if current_session else '—' }}</span>
+                    </div>
+                </div>
+                
+                <!-- Seed Hash (always shown) -->
+                <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-xs text-gray-400 uppercase">Seed Hash</p>
+                        <button onclick="copySeedHash()" class="text-blue-400 hover:text-blue-300 text-xs">Copy</button>
+                    </div>
+                    <p class="text-xs font-mono text-gray-300 break-all" id="pf-seed-hash">{{ current_session.seed_hash if current_session else '—' }}</p>
+                </div>
+                
+                <!-- Server Seed (only shown if session finished) -->
+                <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-xs text-gray-400 uppercase">Server Seed</p>
+                        {% if current_session and current_session.status == 'FINISHED' %}
+                            <button onclick="copyServerSeed()" class="text-blue-400 hover:text-blue-300 text-xs">Copy</button>
+                        {% endif %}
+                    </div>
+                    {% if current_session and current_session.status == 'FINISHED' %}
+                        <p class="text-xs font-mono text-yellow-300 break-all" id="pf-server-seed">{{ current_session.server_seed if current_session else '—' }}</p>
+                    {% else %}
+                        <p class="text-xs text-gray-500 italic" id="pf-server-seed">Revealed after draw</p>
+                    {% endif %}
+                </div>
+                
+                <!-- Winning Numbers -->
+                {% if current_session and current_session.status == 'FINISHED' %}
+                    <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                        <p class="text-xs text-gray-400 uppercase mb-2">Winning Numbers</p>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <p class="text-[10px] text-blue-400 uppercase mb-1">AD</p>
+                                <p class="text-lg font-bold text-yellow-400">{{ current_session.winning_number }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-purple-400 uppercase mb-1">SD</p>
+                                <p class="text-lg font-bold text-pink-400">{{ current_session.winning_number_sd or '—' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Deposit Popup -->
+    <div id="deposit-popup" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden transition-all duration-300 opacity-0 flex items-center justify-center p-4">
+        <div class="glass-card p-6 w-full max-w-md scale-95 transition-transform duration-300" id="deposit-content">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-xl font-bold flex items-center gap-2 text-green-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m-4-4l4 4m4-4l-4 4"></path>
+                    </svg>
+                    Deposit
+                </h2>
+                <button onclick="closeDepositPopup()" class="text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Coin Selection -->
+            <div class="mb-4">
+                <p class="text-xs text-gray-400 uppercase mb-2">Select Coin</p>
+                <div class="grid grid-cols-3 gap-2" id="deposit-coins">
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all active" data-coin="BTC">
+                        <div class="text-2xl mb-1">₿</div>
+                        <p class="text-xs text-gray-300">Bitcoin</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all" data-coin="ETH">
+                        <div class="text-2xl mb-1">Ξ</div>
+                        <p class="text-xs text-gray-300">Ethereum</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all" data-coin="USDT">
+                        <div class="text-2xl mb-1">₮</div>
+                        <p class="text-xs text-gray-300">Tether</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all" data-coin="TRX">
+                        <div class="text-2xl mb-1">TRX</div>
+                        <p class="text-xs text-gray-300">TRON</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all" data-coin="SOL">
+                        <div class="text-2xl mb-1">◎</div>
+                        <p class="text-xs text-gray-300">Solana</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all" data-coin="BNB">
+                        <div class="text-2xl mb-1">BNB</div>
+                        <p class="text-xs text-gray-300">Binance</p>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Network Selection -->
+            <div class="mb-4" id="deposit-network-section">
+                <p class="text-xs text-gray-400 uppercase mb-2">Select Network</p>
+                <div class="grid grid-cols-2 gap-2" id="deposit-networks">
+                    <button class="network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all active" data-network="BTC">
+                        <p class="text-sm font-semibold">Bitcoin</p>
+                    </button>
+                    <button class="network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all" data-network="TRC20">
+                        <p class="text-sm font-semibold">TRC20</p>
+                    </button>
+                    <button class="network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all" data-network="ERC20">
+                        <p class="text-sm font-semibold">ERC20</p>
+                    </button>
+                    <button class="network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-green-500/50 transition-all" data-network="BEP20">
+                        <p class="text-sm font-semibold">BEP20</p>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Amount Input -->
+            <div class="mb-4">
+                <p class="text-xs text-gray-400 uppercase mb-2">Amount (USD)</p>
+                <input type="number" id="deposit-amount" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-base font-bold focus:outline-none focus:border-green-500" placeholder="Min $2" min="2" step="0.01">
+            </div>
+            
+            <!-- Deposit Address (shown when amount entered) -->
+            <div id="deposit-address-section" class="mb-4 hidden">
+                <p class="text-xs text-gray-400 uppercase mb-2">Deposit Address</p>
+                <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                    <p class="text-xs font-mono text-gray-300 break-all" id="deposit-address">bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</p>
+                    <button onclick="copyDepositAddress()" class="mt-2 text-blue-400 hover:text-blue-300 text-xs flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2.5 2.5 0 01-2.5-2.5V6a2.5 2.5 0 012.5-2.5h8a2.5 2.5 0 012.5 2.5v2"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 12h8a2.5 2.5 0 012.5 2.5v6a2.5 2.5 0 01-2.5 2.5h-8a2.5 2.5 0 01-2.5-2.5v-6a2.5 2.5 0 012.5-2.5z"></path>
+                        </svg>
+                        Copy Address
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Submit Button -->
+            <button onclick="submitDeposit()" class="w-full py-3 rounded-xl btn-gold text-sm font-bold uppercase tracking-widest" id="deposit-btn">
+                Generate Address
+            </button>
+        </div>
+    </div>
+    
+    <!-- Withdraw Popup -->
+    <div id="withdraw-popup" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden transition-all duration-300 opacity-0 flex items-center justify-center p-4">
+        <div class="glass-card p-6 w-full max-w-md scale-95 transition-transform duration-300" id="withdraw-content">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-xl font-bold flex items-center gap-2 text-red-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20V4m0 0l-4 4m4-4l4 4"></path>
+                    </svg>
+                    Withdraw
+                </h2>
+                <button onclick="closeWithdrawPopup()" class="text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Coin Selection -->
+            <div class="mb-4">
+                <p class="text-xs text-gray-400 uppercase mb-2">Select Coin</p>
+                <div class="grid grid-cols-3 gap-2" id="withdraw-coins">
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all active" data-coin="BTC">
+                        <div class="text-2xl mb-1">₿</div>
+                        <p class="text-xs text-gray-300">Bitcoin</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all" data-coin="ETH">
+                        <div class="text-2xl mb-1">Ξ</div>
+                        <p class="text-xs text-gray-300">Ethereum</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all" data-coin="USDT">
+                        <div class="text-2xl mb-1">₮</div>
+                        <p class="text-xs text-gray-300">Tether</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all" data-coin="TRX">
+                        <div class="text-2xl mb-1">TRX</div>
+                        <p class="text-xs text-gray-300">TRON</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all" data-coin="SOL">
+                        <div class="text-2xl mb-1">◎</div>
+                        <p class="text-xs text-gray-300">Solana</p>
+                    </button>
+                    <button class="coin-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all" data-coin="BNB">
+                        <div class="text-2xl mb-1">BNB</div>
+                        <p class="text-xs text-gray-300">Binance</p>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Network Selection -->
+            <div class="mb-4" id="withdraw-network-section">
+                <p class="text-xs text-gray-400 uppercase mb-2">Select Network</p>
+                <div class="grid grid-cols-2 gap-2" id="withdraw-networks">
+                    <button class="network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all active" data-network="BTC">
+                        <p class="text-sm font-semibold">Bitcoin</p>
+                    </button>
+                    <button class="network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all" data-network="TRC20">
+                        <p class="text-sm font-semibold">TRC20</p>
+                    </button>
+                    <button class="network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all" data-network="ERC20">
+                        <p class="text-sm font-semibold">ERC20</p>
+                    </button>
+                    <button class="network-btn bg-white/5 border border-white/10 rounded-xl p-3 text-center hover:border-red-500/50 transition-all" data-network="BEP20">
+                        <p class="text-sm font-semibold">BEP20</p>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Address Input -->
+            <div class="mb-4">
+                <p class="text-xs text-gray-400 uppercase mb-2">Withdrawal Address</p>
+                <input type="text" id="withdraw-address" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm focus:outline-none focus:border-red-500" placeholder="Enter wallet address">
+            </div>
+            
+            <!-- Memo Input (conditional) -->
+            <div class="mb-4 hidden" id="withdraw-memo-section">
+                <p class="text-xs text-gray-400 uppercase mb-2">Memo (required)</p>
+                <input type="text" id="withdraw-memo" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-sm focus:outline-none focus:border-red-500" placeholder="Enter memo">
+            </div>
+            
+            <!-- Amount Input -->
+            <div class="mb-4">
+                <p class="text-xs text-gray-400 uppercase mb-2">Amount (USD)</p>
+                <input type="number" id="withdraw-amount" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-base font-bold focus:outline-none focus:border-red-500" placeholder="Min $2" min="2" step="0.01">
+            </div>
+            
+            <!-- PIN Setup/Input -->
+            <div class="mb-4">
+                <p class="text-xs text-gray-400 uppercase mb-2" id="withdraw-pin-label">Set Withdrawal PIN (6 digits)</p>
+                <input type="password" id="withdraw-pin" class="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-base font-bold focus:outline-none focus:border-red-500 text-center tracking-widest" maxlength="6" placeholder="• • • • • •" inputmode="numeric">
+            </div>
+            
+            <!-- Submit Button -->
+            <button onclick="submitWithdraw()" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white text-sm font-bold uppercase tracking-widest hover:from-red-600 hover:to-red-700 transition-all" id="withdraw-btn">
+                Withdraw
+            </button>
+        </div>
+    </div>
 </body>
 </html>

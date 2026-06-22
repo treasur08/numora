@@ -36,6 +36,20 @@ AsyncSessionLocal = sessionmaker(
 
 async def init_db():
     async with engine.begin() as conn:
+        # Check and add winning_number_sd column if missing
+        from sqlalchemy import text
+        if "sqlite" in DATABASE_URL:
+            result = await conn.execute(text("PRAGMA table_info(sessions)"))
+            columns = [row[1] for row in result]
+            if "winning_number_sd" not in columns:
+                await conn.execute(text("ALTER TABLE sessions ADD COLUMN winning_number_sd INTEGER"))
+            
+            # Check and add bet_mode to bets table
+            result = await conn.execute(text("PRAGMA table_info(bets)"))
+            columns = [row[1] for row in result]
+            if "bet_mode" not in columns:
+                await conn.execute(text("ALTER TABLE bets ADD COLUMN bet_mode VARCHAR(10) DEFAULT 'AD'"))
+        
         # await conn.run_sync(Base.metadata.drop_all) # Uncomment for testing
         await conn.run_sync(Base.metadata.create_all)
 
